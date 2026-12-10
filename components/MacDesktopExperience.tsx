@@ -11,7 +11,6 @@ import { CardAprendizaje } from "@/components/design-system/CardAprendizaje";
 import { CardPricing } from "@/components/design-system/CardPricing";
 import { PromoCard } from "@/components/design-system/PromoCard";
 import { Loader } from "@/components/design-system/Loader";
-import { useGlowHover } from "@/components/design-system/useGlowHover";
 
 type AppId = "figma" | "webflow" | "flowmcp" | "finder" | "photos" | "notas" | "spotify" | null;
 type HoverId = "figma" | "webflow" | "flowmcp" | "photos" | "finder" | "notas" | "spotify" | null;
@@ -830,6 +829,27 @@ function FaqAccordion({ items }: { items: { q: string; a: ReactNode }[] }) {
   );
 }
 
+const PROBLEM_STORY = [
+  {
+    time: "9:00",
+    event: "Empiezas con el cliente A",
+    without: "Inicias sesión en Webflow con la cuenta de A y autorizas el conector. Todo funciona.",
+    with: "Conectas a A una sola vez con flowmcp connect. Queda guardado con su propio nombre: webflow-a.",
+  },
+  {
+    time: "11:30",
+    event: "Te escribe el cliente B",
+    without: "Cierras la sesión de A (o quitas el conector) e inicias sesión con la cuenta de B. Hasta que lo haces, tu agente no puede tocar su sitio.",
+    with: "Conectas a B una sola vez. Los dos quedan listos al mismo tiempo, cada uno con su sesión aparte.",
+  },
+  {
+    time: "15:00",
+    event: "Vuelve el cliente A",
+    without: "Otra vez: cierras la sesión de B y vuelves a entrar con la cuenta de A. Y así con cada cambio, todos los días.",
+    with: "Le dices a tu agente “Usa el conector webflow-a…”. No hay nada que cerrar ni reconectar.",
+  },
+];
+
 function Reveal({
   children,
   delay = 0,
@@ -915,65 +935,6 @@ function Marquee({ items, prefix }: { items: ReactNode[]; prefix?: string }) {
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-function GsapCardsReveal({
-  children,
-  style,
-  className,
-  selector = ".gsap-card",
-}: {
-  children: ReactNode;
-  style?: CSSProperties;
-  className?: string;
-  selector?: string;
-}) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let ctx: { revert: () => void } | undefined;
-    let cancelled = false;
-
-    import("gsap").then(({ gsap }) => {
-      import("gsap/ScrollTrigger").then(({ ScrollTrigger }) => {
-        if (cancelled || !containerRef.current) return;
-        gsap.registerPlugin(ScrollTrigger);
-        const scroller = containerRef.current.closest(".shs-scroll") as HTMLElement | null;
-
-        ctx = gsap.context(() => {
-          const items = gsap.utils.toArray(selector, containerRef.current) as HTMLElement[];
-          if (!items.length) return;
-          // Only animates opacity (not transform/y) so it doesn't fight with
-          // framer-motion's whileHover scale on the same elements.
-          gsap.set(items, { opacity: 0 });
-          gsap.to(items, {
-            opacity: 1,
-            duration: 0.5,
-            ease: "power2.out",
-            stagger: 0.1,
-            scrollTrigger: {
-              trigger: containerRef.current!,
-              scroller: scroller ?? undefined,
-              start: "top 85%",
-              toggleActions: "play none none none",
-            },
-          });
-        }, containerRef);
-        ScrollTrigger.refresh();
-      });
-    });
-
-    return () => {
-      cancelled = true;
-      ctx?.revert();
-    };
-  }, [selector]);
-
-  return (
-    <div ref={containerRef} style={style} className={className}>
-      {children}
     </div>
   );
 }
@@ -1316,21 +1277,6 @@ function FooterLinkCol({ eyebrow, children, width = 180 }: { eyebrow: string; ch
       <span style={{ font: "400 15px/1 'Manrope',sans-serif", color: "rgba(247,247,247,0.5)" }}>{eyebrow}</span>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>{children}</div>
     </div>
-  );
-}
-
-function XCircleIcon({ size = 22, color = "currentColor" }: { size?: number; color?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M9 9L15 15" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M15 9L9 15" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <path
-        d="M3 12C3 16.9706 7.02943 21 12 21C16.9706 21 21 16.9706 21 12C21 7.02943 16.9706 3 12 3C7.02943 3 3 7.02943 3 12Z"
-        stroke={color}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 
@@ -1870,147 +1816,6 @@ function WebflowBody() {
   );
 }
 
-const TERMINAL_ACCENT: Record<string, string> = {
-  npm: "#FF6B6B",
-  flowmcp: "#FFBE00",
-};
-
-function TerminalLine({ line }: { line: string }) {
-  const tokens = line.split(/(\s+)/);
-  const commentStart = tokens.findIndex((t) => t.startsWith("//"));
-  return (
-    <>
-      {tokens.map((token, i) => {
-        if (/^\s+$/.test(token)) return <span key={i}>{token}</span>;
-        if (commentStart !== -1 && i >= commentStart) {
-          return (
-            <span key={i} style={{ color: "rgba(247,247,247,0.35)", fontStyle: "italic" }}>
-              {token}
-            </span>
-          );
-        }
-        const isFirst = tokens.slice(0, i).every((t) => /^\s+$/.test(t));
-        let color = "rgba(247,247,247,0.88)";
-        let fontWeight = 400;
-        if (isFirst && TERMINAL_ACCENT[token]) {
-          color = TERMINAL_ACCENT[token];
-          fontWeight = 700;
-        } else if (/^<.+>$/.test(token)) {
-          color = "#5FD0FF";
-        } else if (/^-/.test(token)) {
-          color = "#B5F4A5";
-        } else if (["connect", "install", "debug"].includes(token)) {
-          color = "#5FD0FF";
-        }
-        return (
-          <span key={i} style={{ color, fontWeight }}>
-            {token}
-          </span>
-        );
-      })}
-    </>
-  );
-}
-
-function TerminalSnippet({ lines, style }: { lines: string[]; style?: CSSProperties }) {
-  // The halo/ring sit behind the card as siblings (not clipped inside it),
-  // so the glow never has to blend with the title bar's own lighter gray —
-  // it only ever shows in the sliver just outside the card's own silhouette.
-  const ref = useRef<HTMLDivElement>(null);
-  const { haloRef, ringRef } = useGlowHover(ref, "255,255,255", "off", 2.5);
-  return (
-    <div ref={ref} style={{ position: "relative", width: "100%", maxWidth: 520, ...style }}>
-      <span
-        ref={haloRef}
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          width: "130%",
-          height: "260%",
-          borderRadius: 1000,
-          backgroundImage: "radial-gradient(circle, rgba(255,255,255,1), rgba(255,255,255,0) 70%)",
-          filter: "blur(18px)",
-          opacity: 0,
-          pointerEvents: "none",
-          zIndex: 0,
-        }}
-      />
-      <span
-        ref={ringRef}
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: -1.5,
-          borderRadius: "calc(var(--radius-md) + 1.5px)",
-          padding: 1.5,
-          opacity: 0,
-          pointerEvents: "none",
-          zIndex: 0,
-          WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
-          mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
-          WebkitMaskComposite: "xor",
-          maskComposite: "exclude",
-        }}
-      />
-      <div
-        style={{
-          position: "relative",
-          zIndex: 1,
-          background: "#161616",
-          borderRadius: "var(--radius-md)",
-          overflow: "hidden",
-          boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "12px 16px",
-            background: "#242424",
-            borderBottom: "1px solid rgba(247,247,247,0.08)",
-          }}
-        >
-          <span style={{ width: 11, height: 11, borderRadius: "50%", background: "#FF5F57", display: "inline-block" }} />
-          <span style={{ width: 11, height: 11, borderRadius: "50%", background: "#FEBC2E", display: "inline-block" }} />
-          <span style={{ width: 11, height: 11, borderRadius: "50%", background: "#28C840", display: "inline-block" }} />
-          <span
-            style={{
-              flex: 1,
-              textAlign: "center",
-              font: "400 12px/1 'Inconsolata',monospace",
-              color: "rgba(247,247,247,0.35)",
-              marginRight: 33,
-            }}
-          >
-            zsh — flowmcp
-          </span>
-        </div>
-        <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 12, textAlign: "left" }}>
-          {lines.map((line, i) => (
-            <div key={i} style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
-              <span style={{ font: "400 14px/1.5 'Inconsolata',monospace", color: "#28C840", flexShrink: 0 }}>❯</span>
-              <span style={{ font: "400 14px/1.5 'Inconsolata',monospace", overflowWrap: "break-word" }}>
-                <TerminalLine line={line} />
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const FLOWMCP_INSTALL_LINES = [
-  "npm install -g @forhuman/flowmcp",
-  "flowmcp add acme  // cambia acme por el nombre de tu proyecto",
-  "flowmcp connect acme",
-  "flowmcp install acme claude-code  // o claude-desktop, cursor, chatgpt, codex",
-];
-
 const FLOWMCP_MICRO_FEATURES = ["JSON-first para agentes", "Diagnóstico incluido", "Bilingüe (ES/EN)", "Open source · MIT"];
 
 const FLOWMCP_AGENTS = ["Claude Code", "Claude Desktop", "Cursor", "ChatGPT", "Codex"];
@@ -2282,24 +2087,6 @@ function WindowsIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-function LockIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="4.5" y="11" width="15" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  );
-}
-
-function CheckCircleIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8.5 12.5 2.5 2.5 5-5" />
-    </svg>
-  );
-}
-
 function CoffeeIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2356,63 +2143,315 @@ function CursorLogo({ size = 16 }: { size?: number }) {
   );
 }
 
-const FLOWMCP_AGENT_GROUPS: { icon: (props: { size?: number }) => ReactElement; tools: string[] }[] = [
-  { icon: ClaudeLogo, tools: ["Claude Code", "Claude Desktop"] },
-  { icon: CursorLogo, tools: ["Cursor"] },
-  { icon: ChatGptLogo, tools: ["ChatGPT", "Codex"] },
+type SetupAgentId = "claude-code" | "claude-desktop" | "cursor" | "chatgpt" | "codex";
+
+const SETUP_AGENTS: { id: SetupAgentId; label: string; icon: (props: { size?: number }) => ReactElement }[] = [
+  { id: "claude-code", label: "Claude Code", icon: ClaudeLogo },
+  { id: "claude-desktop", label: "Claude Desktop", icon: ClaudeLogo },
+  { id: "cursor", label: "Cursor", icon: CursorLogo },
+  { id: "chatgpt", label: "ChatGPT", icon: ChatGptLogo },
+  { id: "codex", label: "Codex", icon: ChatGptLogo },
 ];
 
-function AgentIconTooltip({ icon: Icon, tools }: { icon: (props: { size?: number }) => ReactElement; tools: string[] }) {
-  const [show, setShow] = useState(false);
-  const label = tools.join(" - ");
-  const toggleForTouch = () => {
-    setShow(true);
-    window.setTimeout(() => setShow(false), 1600);
+type SetupStep = { title: string; body: ReactNode; command: string; note?: ReactNode };
+
+function SetupInline({ children }: { children: ReactNode }) {
+  return (
+    <code
+      style={{
+        font: "500 12px/1 'Inconsolata',monospace",
+        background: "var(--gray-100)",
+        border: "1px solid rgba(0,0,0,0.08)",
+        borderRadius: 6,
+        padding: "2px 6px",
+        color: "var(--black)",
+      }}
+    >
+      {children}
+    </code>
+  );
+}
+
+function setupStepsFor(agent: SetupAgentId): SetupStep[] {
+  const label = SETUP_AGENTS.find((a) => a.id === agent)!.label;
+  const installStep: SetupStep = (() => {
+    if (agent === "claude-code" || agent === "cursor") {
+      return {
+        title: `Instálalo en ${label}.`,
+        body: (
+          <>
+            Este paso depende del agente. En la Terminal, entra a la carpeta donde trabajas con {label}: escribe{" "}
+            <SetupInline>cd </SetupInline>, arrastra la carpeta a la Terminal y presiona Enter. Después pega el comando.
+            Queda instalado solo en esa carpeta.
+          </>
+        ),
+        command: `flowmcp install acme ${agent}`,
+      };
+    }
+    if (agent === "claude-desktop") {
+      return {
+        title: "Instálalo en Claude Desktop.",
+        body: (
+          <>
+            Este paso depende del agente. No importa en qué carpeta estés: pega el comando en la Terminal y presiona
+            Enter. flowmcp agrega el conector a la configuración de Claude Desktop por ti.
+          </>
+        ),
+        command: "flowmcp install acme claude-desktop",
+      };
+    }
+    return {
+      title: `Instálalo en ${label}.`,
+      body: (
+        <>
+          Este paso depende del agente. {label} se configura desde su propia app, así que flowmcp no escribe nada por ti:
+          pega el comando y te imprime un bloque de configuración listo para copiar. Pégalo en los ajustes de
+          conectores (MCP) de {label}.
+        </>
+      ),
+      command: `flowmcp install acme ${agent}`,
+    };
+  })();
+
+  const reopen: Record<SetupAgentId, ReactNode> = {
+    "claude-code": (
+      <>
+        Si ya tenías Claude Code abierto, ciérralo y vuelve a abrirlo en esa misma carpeta (escribe <SetupInline>claude</SetupInline>).
+        Luego escribe <SetupInline>/mcp</SetupInline> — debe aparecer <SetupInline>webflow-acme</SetupInline> en la lista.
+      </>
+    ),
+    "claude-desktop": (
+      <>
+        Cierra Claude Desktop por completo (Cmd + Q) y vuelve a abrirlo. El conector <SetupInline>webflow-acme</SetupInline>{" "}
+        aparece en la lista de herramientas del chat.
+      </>
+    ),
+    cursor: (
+      <>
+        Reinicia Cursor y abre la carpeta del proyecto. En Settings → MCP debe aparecer{" "}
+        <SetupInline>webflow-acme</SetupInline> encendido.
+      </>
+    ),
+    chatgpt: (
+      <>
+        Guarda los cambios en la app. El conector <SetupInline>webflow-acme</SetupInline> debe aparecer disponible en tus chats.
+      </>
+    ),
+    codex: (
+      <>
+        Reinicia Codex. El conector <SetupInline>webflow-acme</SetupInline> debe aparecer disponible en tu sesión.
+      </>
+    ),
+  };
+
+  return [
+    {
+      title: "Instala flowmcp.",
+      body: (
+        <>
+          Abre la Terminal (Cmd + Espacio, escribe “Terminal”; en Windows, PowerShell). Pega esto y presiona Enter. Necesitas
+          tener Node.js instalado — si no lo tienes, descárgalo en nodejs.org. Esto se hace una sola vez en tu computadora.
+        </>
+      ),
+      command: "npm install -g @forhuman/flowmcp",
+    },
+    {
+      title: "Conecta tu proyecto de Webflow.",
+      body: (
+        <>
+          Cambia <SetupInline>acme</SetupInline> por el nombre de tu proyecto: minúsculas, sin espacios (puedes usar - o _).
+          Se abre tu navegador: inicia sesión en Webflow y presiona Allow. flowmcp guarda la sesión por ti — nunca copias
+          ni pegas un token.
+        </>
+      ),
+      command: "flowmcp connect acme",
+    },
+    installStep,
+    {
+      title: `Abre ${label} y revisa que lo vea.`,
+      body: reopen[agent],
+      command: "flowmcp list",
+      note: <>Si no ves tu proyecto, el comando de arriba te muestra qué proyectos tienes conectados y dónde están instalados.</>,
+    },
+    {
+      title: "Verifica y pídele algo.",
+      body: (
+        <>
+          Corre <SetupInline>flowmcp debug acme</SetupInline> en la Terminal: si algo falló al conectar, te dice qué. Si todo
+          está bien, escríbele a tu agente con el nombre del conector — así nunca se confunde de sitio:
+        </>
+      ),
+      command: "Usa el conector webflow-acme y dame la lista de páginas.",
+    },
+  ];
+}
+
+function SetupCodeBlock({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(command).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    });
   };
   return (
-    <span
-      onMouseEnter={() => setShow(true)}
-      onMouseLeave={() => setShow(false)}
-      onClick={toggleForTouch}
-      style={{ position: "relative", display: "inline-flex" }}
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        background: "var(--gray-100)",
+        border: "1px solid rgba(0,0,0,0.08)",
+        borderRadius: 12,
+        padding: "10px 10px 10px 16px",
+      }}
     >
-      <span
+      <code
         style={{
-          width: 32,
-          height: 32,
-          borderRadius: "50%",
-          background: "var(--white)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          border: "1px solid rgba(0,0,0,0.1)",
-          boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-          cursor: "default",
+          flex: 1,
+          minWidth: 0,
+          font: "400 13px/1.5 'Inconsolata',monospace",
+          color: "var(--black)",
+          overflowWrap: "anywhere",
+          whiteSpace: "pre-wrap",
         }}
       >
-        <Icon size={16} />
-      </span>
-      {show && (
-        <span
-          style={{
-            position: "absolute",
-            bottom: "calc(100% + 8px)",
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "var(--black)",
-            color: "var(--white)",
-            font: "500 11px/1.4 'Inconsolata',monospace",
-            padding: "6px 10px",
-            borderRadius: 6,
-            whiteSpace: "nowrap",
-            zIndex: 10,
-            boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
-          }}
-        >
-          {label}
-        </span>
-      )}
-    </span>
+        {command}
+      </code>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label="Copiar comando"
+        style={{
+          flexShrink: 0,
+          background: copied ? "var(--yellow)" : "var(--black)",
+          color: copied ? "var(--black)" : "var(--white)",
+          border: 0,
+          borderRadius: 8,
+          padding: "8px 14px",
+          font: "600 12px/1 'Work Sans',sans-serif",
+          cursor: "pointer",
+          transition: "background 0.2s, color 0.2s",
+        }}
+      >
+        {copied ? "Copiado ✓" : "Copiar"}
+      </button>
+    </div>
+  );
+}
+
+function FlowmcpSetup() {
+  const [agent, setAgent] = useState<SetupAgentId>("claude-code");
+  const steps = setupStepsFor(agent);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 28, maxWidth: 760, width: "100%", margin: "0 auto" }}>
+      <div
+        role="tablist"
+        aria-label="Elige tu app de IA"
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 6,
+          padding: 6,
+          background: "var(--gray-100)",
+          border: "1px solid rgba(0,0,0,0.06)",
+          borderRadius: 14,
+          alignSelf: "flex-start",
+        }}
+      >
+        {SETUP_AGENTS.map(({ id, label, icon: Icon }) => {
+          const active = id === agent;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setAgent(id)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                border: 0,
+                borderRadius: 9,
+                padding: "9px 14px",
+                background: active ? "var(--white)" : "transparent",
+                boxShadow: active ? "0 1px 4px rgba(0,0,0,0.12)" : "none",
+                font: `${active ? 600 : 500} 14px/1 'Work Sans',sans-serif`,
+                color: active ? "var(--black)" : "var(--gray-600)",
+                cursor: "pointer",
+                transition: "background 0.2s, color 0.2s",
+              }}
+            >
+              <Icon size={14} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      <ol key={agent} style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", position: "relative" }}>
+        {steps.map((step, i) => (
+          <motion.li
+            key={step.title}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: i * 0.05, ease: [0.33, 1, 0.68, 1] }}
+            style={{ display: "flex", gap: 18, position: "relative", paddingBottom: i === steps.length - 1 ? 0 : 16 }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
+              <span
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: "50%",
+                  background: "var(--blue)",
+                  color: "var(--white)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  font: "700 14px/1 'Manrope',sans-serif",
+                  position: "relative",
+                  zIndex: 1,
+                }}
+              >
+                {i + 1}
+              </span>
+              {i < steps.length - 1 && (
+                <span style={{ flex: 1, width: 2, background: "var(--blue-light)", marginTop: 4, marginBottom: -20 }} />
+              )}
+            </div>
+            <div
+              style={{
+                flex: 1,
+                minWidth: 0,
+                background: "var(--white)",
+                border: "1px solid rgba(0,0,0,0.08)",
+                boxShadow: "0 4px 16px rgba(0,0,0,0.04)",
+                borderRadius: "var(--radius-md)",
+                padding: "20px 22px",
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+              }}
+            >
+              <h3 style={{ font: "600 18px/1.3 'Manrope',sans-serif", letterSpacing: "-0.01em", color: "var(--black)", margin: 0 }}>
+                {step.title}
+              </h3>
+              <p style={{ font: "400 14px/1.6 'Work Sans',sans-serif", color: "var(--gray-600)", margin: 0 }}>{step.body}</p>
+              <div style={{ height: 1, background: "rgba(0,0,0,0.08)", margin: "4px 0" }} />
+              <SetupCodeBlock command={step.command} />
+              {step.note && (
+                <p style={{ font: "400 13px/1.5 'Work Sans',sans-serif", color: "var(--gray-500)", margin: 0 }}>{step.note}</p>
+              )}
+            </div>
+          </motion.li>
+        ))}
+      </ol>
+      <div style={{ borderTop: "1px solid rgba(0,0,0,0.1)", paddingTop: 20, font: "400 14px/1.6 'Work Sans',sans-serif", color: "var(--gray-600)" }}>
+        <strong style={{ color: "var(--black)", fontWeight: 600 }}>¿Qué es un MCP?</strong> Es un complemento para apps de IA. Una vez
+        conectado flowmcp, tu agente puede leer y editar tu sitio de Webflow — sin que tu token pase por el chat.
+      </div>
+    </div>
   );
 }
 
@@ -2465,8 +2504,7 @@ function FlowmcpBody() {
         </Reveal>
         <Reveal delay={0.12}>
           <p style={{ font: "300 clamp(16px, 4vw, 19px)/1.5 'Work Sans',sans-serif", color: "var(--gray-600)", maxWidth: 560, margin: 0 }}>
-            flowmcp gestiona cada conexión por separado: agrega tantos clientes como necesites,
-            <HeroHighlight>sin mezclar tokens entre ellos</HeroHighlight>.
+            flowmcp gestiona cada conexión por separado: agrega tantos clientes como necesites, sin mezclar tokens entre ellos.
           </p>
         </Reveal>
         <Reveal delay={0.18}>
@@ -2482,282 +2520,77 @@ function FlowmcpBody() {
             </TextButton>
           </div>
         </Reveal>
-        <Reveal delay={0.24} style={{ width: "100%", display: "flex", justifyContent: "center", marginTop: 8 }}>
-          <div style={{ position: "relative", width: "100%", maxWidth: 520 }}>
-            <div
-              style={{
-                position: "absolute",
-                left: "calc(-1 * clamp(2px, 2.4vw, 36px))",
-                top: 22,
-                transform: "rotate(-7deg)",
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                background: "var(--white)",
-                borderRadius: 12,
-                padding: "clamp(6px, 1.4vw, 10px) clamp(8px, 2vw, 14px)",
-                boxShadow: "0 14px 30px rgba(0,0,0,0.18)",
-                font: "500 clamp(10px, 2.4vw, 12px)/1.3 'Work Sans',sans-serif",
-                color: "var(--black)",
-                whiteSpace: "nowrap",
-                zIndex: 2,
-              }}
-            >
-              <LockIcon size={13} />
-              Token cifrado
-            </div>
-            <div
-              style={{
-                position: "absolute",
-                right: "calc(-1 * clamp(2px, 2vw, 30px))",
-                top: 46,
-                transform: "rotate(6deg)",
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                background: "var(--white)",
-                borderRadius: 12,
-                padding: "clamp(6px, 1.4vw, 10px) clamp(8px, 2vw, 14px)",
-                boxShadow: "0 14px 30px rgba(0,0,0,0.18)",
-                font: "500 clamp(10px, 2.4vw, 12px)/1.3 'Work Sans',sans-serif",
-                color: "var(--black)",
-                whiteSpace: "nowrap",
-                zIndex: 2,
-              }}
-            >
-              <span style={{ color: "#35C759", display: "flex" }}>
-                <CheckCircleIcon size={13} />
-              </span>
-              Instalación en 30s
-            </div>
-            <TerminalSnippet lines={FLOWMCP_INSTALL_LINES} style={{ maxWidth: "none", position: "relative", zIndex: 1 }} />
-          </div>
-        </Reveal>
         <Reveal delay={0.3} style={{ width: "100%" }}>
           <div className="shs-marquee-bleed" style={{ marginTop: "clamp(24px, 6vw, 56px)" }}>
             <Marquee items={FLOWMCP_AGENTS} />
           </div>
         </Reveal>
       </section>
-      <section id="flowmcp-problema" style={{ background: "var(--gray-100)", padding: "clamp(32px, 8vw, 64px) 64px", display: "flex", flexDirection: "column", gap: 32 }}>
+      <section id="flowmcp-problema" style={{ background: "var(--gray-100)", padding: "clamp(32px, 8vw, 64px) clamp(20px, 6vw, 64px)", display: "flex", flexDirection: "column", gap: 40 }}>
         <Reveal>
           <Header
             kicker="El problema"
-            title="Cambiar de cliente no debería ser desconectar y reconectar"
+            title="Webflow solo te deja tener un cliente conectado a la vez"
             titleStyle={{ maxWidth: "90%" }}
             subtitle={
               <>
-                Si manejas varios sitios de Webflow con tu agente de IA, ya conoces el ciclo: desconectas al cliente anterior, reinicias el agente,
-                conectas al siguiente. Con 5 clientes activos, eso son<HeroHighlight>5 reinicios por día</HeroHighlight>.
+                Cada vez que autorizas el conector oficial de Webflow, le das acceso a <HeroHighlight>un solo workspace</HeroHighlight>. Si trabajas con varios clientes,
+                cambiar de uno a otro significa cerrar sesión y volver a entrar con la cuenta del siguiente.
               </>
             }
             subtitleStyle={{ maxWidth: 760 }}
             align="left"
           />
         </Reveal>
-        <GsapCardsReveal style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20, alignItems: "stretch" }}>
-          <motion.div
-            className="gsap-card"
-            whileHover={{ scale: 1.02 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            style={{
-              flex: "1 1 320px",
-              minWidth: 0,
-              height: "100%",
-              background: "var(--pure-white)",
-              borderRadius: "var(--radius-md)",
-              padding: 28,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 16,
-              boxSizing: "border-box",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <span
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: "var(--gray-100)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <XCircleIcon size={22} color="var(--gray-500)" />
+        <Reveal delay={0.08}>
+          <div style={{ background: "var(--pure-white)", borderRadius: "var(--radius-md)", border: "1px solid rgba(0,0,0,0.08)", overflow: "hidden" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", padding: "14px 28px", gap: 16, background: "var(--gray-100)", borderBottom: "1px solid rgba(0,0,0,0.08)" }}>
+              <span style={{ flex: "1 1 200px", font: "600 12px/1 'Inconsolata',monospace", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--gray-500)" }}>
+                Un día con 2 clientes
               </span>
-              <span style={{ font: "400 22px/1.2 'Manrope',sans-serif", letterSpacing: "-0.02em", color: "var(--black)" }}>
+              <span style={{ flex: "1 1 240px", font: "600 12px/1 'Inconsolata',monospace", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--gray-500)" }}>
                 Sin flowmcp
               </span>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, font: "300 15px/1.5 'Work Sans',sans-serif", color: "var(--gray-500)" }}>
-              <span>Desconectar</span>
-              <span>→</span>
-              <span>Reiniciar</span>
-              <span>→</span>
-              <span>Reconectar</span>
-              <span>→</span>
-              <span>repetir por cliente.</span>
-            </div>
-          </motion.div>
-          <motion.div
-            className="gsap-card"
-            whileHover={{ scale: 1.02 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            style={{
-              flex: "1 1 320px",
-              minWidth: 0,
-              height: "100%",
-              background: "var(--black)",
-              borderRadius: "var(--radius-md)",
-              padding: 28,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              gap: 16,
-              boxSizing: "border-box",
-            }}
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <span
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  background: "rgba(255, 190, 0, 0.15)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <EmailValidIcon size={22} color="var(--yellow)" />
-              </span>
-              <span style={{ font: "400 22px/1.2 'Manrope',sans-serif", letterSpacing: "-0.02em", color: "var(--white)" }}>
+              <span style={{ flex: "1 1 240px", font: "600 12px/1 'Inconsolata',monospace", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--blue)" }}>
                 Con flowmcp
               </span>
             </div>
-            <div style={{ font: "300 15px/1.5 'Work Sans',sans-serif", color: "rgba(247,247,247,0.65)" }}>
-              Un comando por cliente, una sola vez. Cada proyecto queda conectado y aislado — cambias entre ellos sin desconectar nada.
-            </div>
-          </motion.div>
-        </GsapCardsReveal>
-      </section>
-      <section id="flowmcp-como-funciona" style={{ padding: "clamp(32px, 8vw, 64px) 64px", display: "flex", flexDirection: "column", gap: 40 }}>
-        <Reveal>
-          <Header kicker="3 pasos" title="Cómo funciona" subtitle="Conecta tu proyecto, instálalo en tu agente y verifica la conexión — con los comandos reales." align="center" />
-        </Reveal>
-        <GsapCardsReveal style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "stretch" }}>
-            <motion.div
-              className="gsap-card"
-              whileHover={{ scale: 1.02 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              style={{
-                flex: "2.2 1 420px",
-                minWidth: 0,
-                minHeight: 460,
-                background: "var(--blue) url(/forhuman-lab/webflow-x-mcp-hexagon.png) center/cover no-repeat",
-                borderRadius: "var(--radius-md)",
-                padding: 20,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                boxSizing: "border-box",
-              }}
-            >
-              <span style={{ font: "700 13px/1 'Inconsolata',monospace", letterSpacing: "0.04em", color: "var(--white)" }}>
-                flowmcp
-              </span>
+            {PROBLEM_STORY.map((row, i) => (
               <div
+                key={row.time}
                 style={{
-                  background: "var(--white)",
-                  borderRadius: 24,
-                  padding: 18,
-                  maxWidth: 320,
                   display: "flex",
-                  flexDirection: "column",
-                  gap: 48,
+                  flexWrap: "wrap",
+                  gap: 16,
+                  padding: "24px 28px",
+                  borderTop: i === 0 ? "none" : "1px solid rgba(0,0,0,0.08)",
                 }}
               >
-                <span style={{ font: "400 clamp(36px, 7vw, 52px)/1 'Manrope',sans-serif", letterSpacing: "-0.02em", color: "var(--black)" }}>
-                  01
-                </span>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <span style={{ font: "400 14px/1.4 'Work Sans',sans-serif", color: "var(--black)" }}>
-                    Agrega y conecta tu proyecto.
-                  </span>
-                  <span style={{ font: "400 11px/1.5 'Inconsolata',monospace", color: "var(--gray-500)", wordBreak: "break-all" }}>
-                    flowmcp add &lt;proyecto&gt;
-                    <br />
-                    flowmcp connect &lt;proyecto&gt;
-                  </span>
+                <div style={{ flex: "1 1 200px", display: "flex", flexDirection: "column", gap: 6 }}>
+                  <span style={{ font: "600 13px/1 'Inconsolata',monospace", color: "var(--blue)" }}>{row.time}</span>
+                  <span style={{ font: "400 18px/1.3 'Manrope',sans-serif", letterSpacing: "-0.01em", color: "var(--black)" }}>{row.event}</span>
                 </div>
+                <p style={{ flex: "1 1 240px", margin: 0, font: "400 14px/1.6 'Work Sans',sans-serif", color: "var(--gray-600)" }}>{row.without}</p>
+                <p style={{ flex: "1 1 240px", margin: 0, font: "400 14px/1.6 'Work Sans',sans-serif", color: "var(--black)" }}>{row.with}</p>
               </div>
-            </motion.div>
-            <div style={{ flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-              <motion.div
-                className="gsap-card"
-                whileHover={{ scale: 1.02 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-                style={{
-                  flex: 1,
-                  background: "var(--blue)",
-                  borderRadius: "var(--radius-md)",
-                  padding: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  gap: 48,
-                  boxSizing: "border-box",
-                }}
-              >
-                <span style={{ font: "400 clamp(36px, 7vw, 52px)/1 'Manrope',sans-serif", letterSpacing: "-0.02em", color: "var(--white)" }}>
-                  02
-                </span>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    {FLOWMCP_AGENT_GROUPS.map(({ icon, tools }) => (
-                      <AgentIconTooltip key={tools.join("+")} icon={icon} tools={tools} />
-                    ))}
-                  </div>
-                  <span style={{ font: "400 14px/1.4 'Work Sans',sans-serif", color: "var(--white)" }}>
-                    Instálalo en tu agente — 5 compatibles.
-                  </span>
-                </div>
-              </motion.div>
-              <motion.div
-                className="gsap-card"
-                whileHover={{ scale: 1.02 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-                style={{
-                  flex: 1,
-                  background: "var(--gray-100)",
-                  border: "1px solid rgba(0,0,0,0.08)",
-                  boxShadow: "0 4px 16px rgba(0,0,0,0.05)",
-                  borderRadius: "var(--radius-md)",
-                  padding: 20,
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "flex-start",
-                  gap: 48,
-                  boxSizing: "border-box",
-                }}
-              >
-                <span style={{ font: "400 clamp(36px, 7vw, 52px)/1 'Manrope',sans-serif", letterSpacing: "-0.02em", color: "var(--black)" }}>
-                  03
-                </span>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <span style={{ font: "400 14px/1.4 'Work Sans',sans-serif", color: "var(--black)" }}>
-                    Verifica — te dice qué falló al conectar.
-                  </span>
-                  <span style={{ font: "400 12px/1.5 'Inconsolata',monospace", color: "var(--gray-500)" }}>
-                    flowmcp debug &lt;proyecto&gt;
-                  </span>
-                </div>
-              </motion.div>
-            </div>
-        </GsapCardsReveal>
+            ))}
+          </div>
+        </Reveal>
+        <Reveal delay={0.12}>
+          <p style={{ margin: 0, paddingTop: 20, borderTop: "1px solid rgba(0,0,0,0.1)", font: "400 14px/1.6 'Work Sans',sans-serif", color: "var(--gray-600)", maxWidth: 760 }}>
+            <strong style={{ color: "var(--black)", fontWeight: 600 }}>¿Por qué pasa?</strong> Es una limitación del conector oficial: la
+            documentación de Webflow indica que cada autorización da acceso a un solo workspace y que, para usar otro, hay que volver a autenticarse.
+            flowmcp guarda una sesión por cliente para que no tengas que repetirlo.
+          </p>
+        </Reveal>
+      </section>
+      <section id="flowmcp-como-funciona" style={{ margin: "0 clamp(20px, 6vw, 64px)", padding: "clamp(32px, 8vw, 64px) 0", borderTop: "1px solid rgba(0,0,0,0.1)", display: "flex", flexDirection: "column", gap: 40 }}>
+        <Reveal>
+          <Header kicker="Setup · 5 pasos" title="Elige tu app de IA" subtitle="Todas siguen los mismos cinco pasos: instalar, conectar tu proyecto, instalarlo en tu agente, revisar y probar. Elige la tuya y copia cada comando en orden." align="center" subtitleStyle={{ maxWidth: 560, fontSize: 18 }} />
+        </Reveal>
+        <Reveal delay={0.08}>
+          <FlowmcpSetup />
+        </Reveal>
         <Reveal delay={0.1} style={{ display: "flex", justifyContent: "center" }}>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
             {FLOWMCP_MICRO_FEATURES.map((f) => (
