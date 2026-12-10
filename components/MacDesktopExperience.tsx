@@ -11,6 +11,7 @@ import { CardAprendizaje } from "@/components/design-system/CardAprendizaje";
 import { CardPricing } from "@/components/design-system/CardPricing";
 import { PromoCard } from "@/components/design-system/PromoCard";
 import { Loader } from "@/components/design-system/Loader";
+import { COPY, FlowmcpLangProvider, Lang, useFlowmcpLang } from "@/lib/flowmcp-i18n";
 
 type AppId = "figma" | "webflow" | "flowmcp" | "finder" | "photos" | "notas" | "spotify" | null;
 type HoverId = "figma" | "webflow" | "flowmcp" | "photos" | "finder" | "notas" | "spotify" | null;
@@ -385,6 +386,8 @@ function WindowChrome({
   onToggleSidebar,
   inset = { top: "5%", left: "7%", right: "7%", bottom: "5%" },
   titleBarVariant = "dark",
+  titleBarAction,
+  fullscreen = false,
   floatingAction,
   children,
 }: {
@@ -397,11 +400,15 @@ function WindowChrome({
   onToggleSidebar?: () => void;
   inset?: { top?: string; left: string; right: string; bottom?: string };
   titleBarVariant?: "dark" | "light";
+  titleBarAction?: ReactNode;
+  /** Fills the screen below the menu bar. */
+  fullscreen?: boolean;
   floatingAction?: ReactNode;
   children: ReactNode;
 }) {
   const titleColor = titleBarVariant === "light" ? "#0D0D0D" : "#F7F7F7";
   const fitHeight = !inset.bottom;
+  if (fullscreen) inset = { top: "28px", left: "0px", right: "0px", bottom: "0px" };
   const [trafficHover, setTrafficHover] = useState(false);
   const [contentFade, setContentFade] = useState(1);
   const [prevSidebarOpen, setPrevSidebarOpen] = useState(sidebarOpen);
@@ -426,11 +433,12 @@ function WindowChrome({
         width: fitHeight ? "100%" : undefined,
         maxHeight: fitHeight ? "100%" : undefined,
         background: bg,
-        borderRadius: 14,
+        borderRadius: fullscreen ? 0 : 14,
         overflow: "hidden",
-        boxShadow: "0 30px 80px rgba(0,0,0,0.55)",
+        boxShadow: fullscreen ? "none" : "0 30px 80px rgba(0,0,0,0.55)",
         display: "flex",
         flexDirection: "column",
+        transition: "top 0.3s var(--ease-out), left 0.3s var(--ease-out), right 0.3s var(--ease-out), bottom 0.3s var(--ease-out), border-radius 0.3s var(--ease-out)",
       }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -494,6 +502,7 @@ function WindowChrome({
           >
             {title}
           </span>
+          {titleBarAction && <div style={{ marginLeft: "auto", position: "relative", zIndex: 1 }}>{titleBarAction}</div>}
         </div>
         <div style={{ display: "flex", flex: 1, overflow: "hidden", position: "relative" }}>
           {sidebar}
@@ -577,14 +586,11 @@ const WEBFLOW_SECTIONS = [
   { id: "webflow-faq", label: "Preguntas" },
 ];
 
-const FLOWMCP_SECTIONS = [
-  { id: "flowmcp-inicio", label: "Inicio" },
-  { id: "flowmcp-problema", label: "Problema" },
-  { id: "flowmcp-como-funciona", label: "Cómo funciona" },
-  { id: "flowmcp-hablar-agente", label: "Conectores" },
-  { id: "flowmcp-seguridad", label: "Seguridad" },
-  { id: "flowmcp-agencias", label: "Agencias" },
-];
+const FLOWMCP_SECTION_IDS = ["flowmcp-inicio", "flowmcp-problema", "flowmcp-como-funciona", "flowmcp-hablar-agente", "flowmcp-seguridad", "flowmcp-agencias"];
+
+function flowmcpSections(lang: Lang) {
+  return FLOWMCP_SECTION_IDS.map((id, i) => ({ id, label: COPY.sections[lang][i] }));
+}
 
 const WEBFLOW_TESTIMONIALS = [
   {
@@ -699,12 +705,14 @@ function MobileScreen({
   onClose,
   closing = false,
   floatingAction,
+  titleBarAction,
   children,
 }: {
   title: string;
   bg: string;
   onClose: () => void;
   closing?: boolean;
+  titleBarAction?: ReactNode;
   floatingAction?: ReactNode;
   children: ReactNode;
 }) {
@@ -729,6 +737,7 @@ function MobileScreen({
           alignItems: "flex-end",
           padding: "0 14px 8px",
           position: "relative",
+          zIndex: 5,
           flexShrink: 0,
           boxShadow: "inset 0 0 0 0.67px rgba(255,255,255,0.1)",
         }}
@@ -747,6 +756,7 @@ function MobileScreen({
         >
           {title}
         </span>
+        {titleBarAction && <div style={{ marginLeft: "auto", position: "relative", zIndex: 1 }}>{titleBarAction}</div>}
       </div>
       <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
         <div className="shs-scroll" style={{ height: "100%", overflowY: "auto", background: bg, WebkitOverflowScrolling: "touch" }}>
@@ -828,27 +838,6 @@ function FaqAccordion({ items }: { items: { q: string; a: ReactNode }[] }) {
     </div>
   );
 }
-
-const PROBLEM_STORY = [
-  {
-    time: "9:00",
-    event: "Empiezas con el cliente A",
-    without: "Inicias sesión en Webflow con la cuenta de A y autorizas el conector. Todo funciona.",
-    with: "Conectas a A una sola vez con flowmcp connect. Queda guardado con su propio nombre: webflow-a.",
-  },
-  {
-    time: "11:30",
-    event: "Te escribe el cliente B",
-    without: "Cierras la sesión de A (o quitas el conector) e inicias sesión con la cuenta de B. Hasta que lo haces, tu agente no puede tocar su sitio.",
-    with: "Conectas a B una sola vez. Los dos quedan listos al mismo tiempo, cada uno con su sesión aparte.",
-  },
-  {
-    time: "15:00",
-    event: "Vuelve el cliente A",
-    without: "Otra vez: cierras la sesión de B y vuelves a entrar con la cuenta de A. Y así con cada cambio, todos los días.",
-    with: "Le dices a tu agente “Usa el conector webflow-a…”. No hay nada que cerrar ni reconectar.",
-  },
-];
 
 function Reveal({
   children,
@@ -1324,7 +1313,8 @@ function EmailInvalidIcon({ size = 18, color = "currentColor" }: { size?: number
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function SiteFooter() {
+function SiteFooter({ lang = "es" }: { lang?: Lang }) {
+  const ft = COPY.footer[lang];
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -1356,11 +1346,11 @@ function SiteFooter() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Algo salió mal");
+      if (!res.ok) throw new Error(data.error || ft.error);
       setStatus("done");
     } catch (err) {
       setStatus("error");
-      setErrorMsg(err instanceof Error ? err.message : "Algo salió mal");
+      setErrorMsg(err instanceof Error ? err.message : ft.error);
     }
   };
 
@@ -1369,15 +1359,15 @@ function SiteFooter() {
       <motion.div style={{ y: innerY, display: "flex", flexDirection: "column", minHeight: spacerHeight ? spacerHeight + 260 : undefined }}>
         <div className="shs-inner-pad" style={{ padding: "0 64px", display: "flex", flexDirection: "column", gap: "clamp(32px, 7vw, 56px)" }}>
           <div style={{ display: "flex", gap: "clamp(24px, 6vw, 48px)", flexWrap: "wrap" }}>
-            <FooterLinkCol eyebrow="Proyectos">
+            <FooterLinkCol eyebrow={ft.projects}>
               <FooterLink href="https://www.forhuman.studio/">forHuman</FooterLink>
               <FooterLink href="https://superhuman-school.webflow.io" nowrap>superHuman School</FooterLink>
             </FooterLinkCol>
-            <FooterLinkCol eyebrow="Social">
+            <FooterLinkCol eyebrow={ft.social}>
               <FooterLink href="https://www.linkedin.com/company/forhuman-studio/">LinkedIn</FooterLink>
               <FooterLink href="https://www.instagram.com/superhuman.school/">Instagram</FooterLink>
             </FooterLinkCol>
-            <FooterLinkCol eyebrow="Contacto" width={300}>
+            <FooterLinkCol eyebrow={ft.contact} width={300}>
               <FooterLink href="mailto:hola@forhuman.studio">hola@forhuman.studio</FooterLink>
               <FooterLink href="https://api.whatsapp.com/send/?phone=%2B51936098806&text=Hola%2C+quisiera+informaci%C3%B3n+sobre...&type=phone_number&app_absent=0">
                 +51 936 098 806
@@ -1386,11 +1376,11 @@ function SiteFooter() {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 340 }}>
             <span style={{ font: "400 13px/1.4 'Work Sans',sans-serif", color: "rgba(247,247,247,0.6)" }}>
-              Recibe novedades de nuestros próximos cursos, eventos, etc.
+              {ft.news}
             </span>
             {status === "done" ? (
               <span style={{ font: "500 14px/1 'Work Sans',sans-serif", color: "var(--white)" }}>
-                ¡Listo! Ya estás suscrito.
+                {ft.done}
               </span>
             ) : (
               <form onSubmit={submit} style={{ display: "flex", gap: 8, width: "100%" }}>
@@ -1447,7 +1437,7 @@ function SiteFooter() {
                     flexShrink: 0,
                   }}
                 >
-                  {status === "loading" ? "..." : "Enviar"}
+                  {status === "loading" ? "..." : ft.send}
                 </button>
               </form>
             )}
@@ -1816,30 +1806,7 @@ function WebflowBody() {
   );
 }
 
-const FLOWMCP_MICRO_FEATURES = ["JSON-first para agentes", "Diagnóstico incluido", "Bilingüe (ES/EN)", "Open source · MIT"];
-
 const FLOWMCP_AGENTS = ["Claude Code", "Claude Desktop", "Cursor", "ChatGPT", "Codex"];
-
-const FLOWMCP_VERSIONS = [
-  {
-    version: "0.2.0",
-    date: "9 sep 2026",
-    latest: true,
-    summary: "Ahora también funciona en Windows (antes solo macOS y Linux).",
-  },
-  {
-    version: "0.1.1",
-    date: "4 sep 2026",
-    latest: false,
-    summary: "Correcciones internas: mejoras en los mensajes de ayuda y en cómo se publica cada nueva versión.",
-  },
-  {
-    version: "0.1.0",
-    date: "3 sep 2026",
-    latest: false,
-    summary: "Primera versión pública: soporte para Claude Code, Claude Desktop, Cursor, ChatGPT y Codex, con mensajes en español e inglés.",
-  },
-];
 
 function BellIcon({ size = 18 }: { size?: number }) {
   return (
@@ -1855,7 +1822,270 @@ function BellIcon({ size = 18 }: { size?: number }) {
   );
 }
 
+function GlobeIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z" />
+    </svg>
+  );
+}
+
+type MenuEntry =
+  | { kind: "item"; label: string; shortcut?: string; checked?: boolean; disabled?: boolean; onSelect: () => void }
+  | { kind: "heading"; label: string }
+  | { kind: "separator" };
+type MenuDef = { label: string; entries: MenuEntry[] };
+
+/** The File / Edit / View… row of the menu bar. Click opens a menu; once one is open, hovering the others switches to them, like macOS. */
+function MenuBarMenus({ menus }: { menus: MenuDef[] }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (openIndex === null) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpenIndex(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenIndex(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openIndex]);
+  return (
+    <div ref={ref} style={{ display: "flex", alignItems: "center", gap: 2 }}>
+      {menus.map((menu, i) => (
+        <div key={menu.label} style={{ position: "relative" }}>
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={openIndex === i}
+            onClick={() => setOpenIndex(openIndex === i ? null : i)}
+            onMouseEnter={() => openIndex !== null && setOpenIndex(i)}
+            style={{
+              border: 0,
+              borderRadius: 5,
+              padding: "5px 9px",
+              background: openIndex === i ? "rgba(255,255,255,0.22)" : "transparent",
+              color: "#F7F7F7",
+              font: "400 13px/1 'Work Sans',sans-serif",
+              textShadow: "inherit",
+              cursor: "default",
+            }}
+          >
+            {menu.label}
+          </button>
+          {openIndex === i && (
+            <div
+              role="menu"
+              style={{
+                position: "absolute",
+                top: "calc(100% + 4px)",
+                left: 0,
+                minWidth: 230,
+                width: "max-content",
+                padding: 5,
+                borderRadius: 10,
+                background: "rgba(40,40,40,0.84)",
+                backdropFilter: "blur(24px)",
+                WebkitBackdropFilter: "blur(24px)",
+                boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.14), 0 14px 40px rgba(0,0,0,0.45)",
+                textShadow: "none",
+              }}
+            >
+              {menu.entries.map((entry, j) => {
+                if (entry.kind === "separator") return <div key={j} style={{ height: 1, margin: "5px 8px", background: "rgba(255,255,255,0.14)" }} />;
+                if (entry.kind === "heading")
+                  return (
+                    <div key={j} style={{ padding: "6px 10px 4px", font: "600 10px/1 'Inconsolata',monospace", letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(247,247,247,0.5)" }}>
+                      {entry.label}
+                    </div>
+                  );
+                return (
+                  <button
+                    key={j}
+                    type="button"
+                    role="menuitem"
+                    disabled={entry.disabled}
+                    onClick={() => {
+                      entry.onSelect();
+                      setOpenIndex(null);
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!entry.disabled) e.currentTarget.style.background = "var(--blue)";
+                    }}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      width: "100%",
+                      border: 0,
+                      borderRadius: 6,
+                      padding: "6px 10px",
+                      background: "transparent",
+                      color: entry.disabled ? "rgba(247,247,247,0.35)" : "#F7F7F7",
+                      font: "400 13px/1.2 'Work Sans',sans-serif",
+                      textAlign: "left",
+                      cursor: "default",
+                    }}
+                  >
+                    <span style={{ width: 12, fontSize: 12 }}>{entry.checked ? "✓" : ""}</span>
+                    <span style={{ flex: 1, whiteSpace: "nowrap" }}>{entry.label}</span>
+                    {entry.shortcut && <span style={{ color: "rgba(247,247,247,0.5)", fontSize: 12 }}>{entry.shortcut}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** ES | EN pill that lives in the window's title bar. */
+function LangToggle() {
+  const { lang, setLang } = useFlowmcpLang();
+  return (
+    <div
+      role="group"
+      aria-label={lang === "es" ? "Idioma" : "Language"}
+      style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 3px 3px 9px", borderRadius: 999, background: "rgba(255,255,255,0.14)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.22)", color: "#F7F7F7" }}
+    >
+      <GlobeIcon size={14} />
+      {(["es", "en"] as const).map((l) => (
+        <button
+          key={l}
+          type="button"
+          onClick={() => setLang(l)}
+          aria-pressed={lang === l}
+          style={{ border: 0, borderRadius: 999, padding: "5px 10px", background: lang === l ? "var(--white)" : "transparent", color: lang === l ? "var(--black)" : "rgba(247,247,247,0.8)", font: "700 11px/1 'Inconsolata',monospace", letterSpacing: "0.06em", cursor: "pointer", transition: "background 0.2s, color 0.2s" }}
+        >
+          {l.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Language switch styled like a macOS menu-bar item: a globe that opens a small "Español / English" menu. */
+function LangMenu({ size = 15, dropdownAlign = "right" }: { size?: number; dropdownAlign?: "right" | "left" }) {
+  const { lang, setLang } = useFlowmcpLang();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const options: { id: Lang; label: string }[] = [
+    { id: "es", label: "Español" },
+    { id: "en", label: "English" },
+  ];
+  return (
+    <div ref={ref} style={{ position: "relative", display: "flex", alignItems: "center", zIndex: 60 }}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label={lang === "es" ? "Idioma" : "Language"}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: size + 10,
+          height: size + 10,
+          margin: -5,
+          padding: 0,
+          border: 0,
+          borderRadius: 6,
+          background: open ? "rgba(255,255,255,0.22)" : "transparent",
+          color: "#F7F7F7",
+          cursor: "pointer",
+          transition: "background 0.15s",
+        }}
+      >
+        <GlobeIcon size={size} />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          style={{
+            position: "absolute",
+            top: "calc(100% + 10px)",
+            [dropdownAlign]: -8,
+            minWidth: 150,
+            padding: 5,
+            borderRadius: 10,
+            background: "rgba(40,40,40,0.82)",
+            backdropFilter: "blur(24px)",
+            WebkitBackdropFilter: "blur(24px)",
+            boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.14), 0 14px 40px rgba(0,0,0,0.45)",
+            textShadow: "none",
+          }}
+        >
+          <div style={{ padding: "6px 10px 4px", font: "600 10px/1 'Inconsolata',monospace", letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(247,247,247,0.5)" }}>
+            {lang === "es" ? "Idioma" : "Language"}
+          </div>
+          {options.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={lang === o.id}
+              onClick={() => {
+                setLang(o.id);
+                setOpen(false);
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--blue)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                width: "100%",
+                border: 0,
+                borderRadius: 6,
+                padding: "6px 10px",
+                background: "transparent",
+                color: "#F7F7F7",
+                font: "400 13px/1.2 'Work Sans',sans-serif",
+                textAlign: "left",
+                cursor: "pointer",
+              }}
+            >
+              <span style={{ width: 12, fontSize: 12 }}>{lang === o.id ? "✓" : ""}</span>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function WhatsNewButton() {
+  const { lang } = useFlowmcpLang();
+  const wn = COPY.whatsNew[lang];
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -1932,7 +2162,7 @@ function WhatsNewButton() {
                 boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
               }}
             >
-              What&apos;s new
+              {wn.kicker}
             </motion.span>
           )}
         </AnimatePresence>
@@ -1982,10 +2212,10 @@ function WhatsNewButton() {
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                       <span style={{ font: "600 12px/1 'Inconsolata',monospace", letterSpacing: "0.08em", color: "var(--yellow)", textTransform: "uppercase" }}>
-                        Novedades
+                        {wn.kicker}
                       </span>
                       <h3 style={{ font: "400 24px/1.1 'Manrope',sans-serif", letterSpacing: "-0.02em", color: "var(--white)", margin: 0 }}>
-                        Historial de versiones
+                        {wn.title}
                       </h3>
                     </div>
                     <button
@@ -2006,7 +2236,7 @@ function WhatsNewButton() {
                     </button>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                    {FLOWMCP_VERSIONS.map((v) => (
+                    {COPY.versions[lang].map((v) => (
                       <div key={v.version} style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 14, borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                           <span style={{ font: "600 14px/1 'Inconsolata',monospace", color: "var(--white)" }}>v{v.version}</span>
@@ -2035,7 +2265,7 @@ function WhatsNewButton() {
                     rel="noopener noreferrer"
                     style={{ color: "var(--white)" }}
                   >
-                    Ver en npm
+                    {wn.npm}
                   </TextButton>
                 </motion.div>
               </motion.div>
@@ -2172,17 +2402,23 @@ function SetupInline({ children }: { children: ReactNode }) {
   );
 }
 
-function setupStepsFor(agent: SetupAgentId): SetupStep[] {
+function setupStepsFor(agent: SetupAgentId, lang: Lang): SetupStep[] {
+  const t = <T,>(es: T, en: T): T => (lang === "es" ? es : en);
   const label = SETUP_AGENTS.find((a) => a.id === agent)!.label;
   const installStep: SetupStep = (() => {
     if (agent === "claude-code" || agent === "cursor") {
       return {
-        title: `Instálalo en ${label}.`,
-        body: (
+        title: t(`Instálalo en ${label}.`, `Install it in ${label}.`),
+        body: t(
           <>
             Este paso depende del agente. En la Terminal, entra a la carpeta donde trabajas con {label}: escribe{" "}
             <SetupInline>cd </SetupInline>, arrastra la carpeta a la Terminal y presiona Enter. Después pega el comando.
             Queda instalado solo en esa carpeta.
+          </>,
+          <>
+            This step depends on the agent. In the Terminal, go into the folder where you work with {label}: type{" "}
+            <SetupInline>cd </SetupInline>, drag the folder into the Terminal and press Enter. Then paste the command.
+            It gets installed only in that folder.
           </>
         ),
         command: `flowmcp install acme ${agent}`,
@@ -2190,23 +2426,32 @@ function setupStepsFor(agent: SetupAgentId): SetupStep[] {
     }
     if (agent === "claude-desktop") {
       return {
-        title: "Instálalo en Claude Desktop.",
-        body: (
+        title: t("Instálalo en Claude Desktop.", "Install it in Claude Desktop."),
+        body: t(
           <>
             Este paso depende del agente. No importa en qué carpeta estés: pega el comando en la Terminal y presiona
             Enter. flowmcp agrega el conector a la configuración de Claude Desktop por ti.
+          </>,
+          <>
+            This step depends on the agent. It doesn&apos;t matter which folder you&apos;re in: paste the command in the Terminal and
+            press Enter. flowmcp adds the connector to Claude Desktop&apos;s settings for you.
           </>
         ),
         command: "flowmcp install acme claude-desktop",
       };
     }
     return {
-      title: `Instálalo en ${label}.`,
-      body: (
+      title: t(`Instálalo en ${label}.`, `Install it in ${label}.`),
+      body: t(
         <>
           Este paso depende del agente. {label} se configura desde su propia app, así que flowmcp no escribe nada por ti:
           pega el comando y te imprime un bloque de configuración listo para copiar. Pégalo en los ajustes de
           conectores (MCP) de {label}.
+        </>,
+        <>
+          This step depends on the agent. {label} is configured from its own app, so flowmcp doesn&apos;t write anything for you:
+          paste the command and it prints a configuration block ready to copy. Paste it into {label}&apos;s connector (MCP)
+          settings.
         </>
       ),
       command: `flowmcp install acme ${agent}`,
@@ -2214,79 +2459,115 @@ function setupStepsFor(agent: SetupAgentId): SetupStep[] {
   })();
 
   const reopen: Record<SetupAgentId, ReactNode> = {
-    "claude-code": (
+    "claude-code": t(
       <>
         Si ya tenías Claude Code abierto, ciérralo y vuelve a abrirlo en esa misma carpeta (escribe <SetupInline>claude</SetupInline>).
         Luego escribe <SetupInline>/mcp</SetupInline> — debe aparecer <SetupInline>webflow-acme</SetupInline> en la lista.
+      </>,
+      <>
+        If Claude Code was already open, close it and open it again in that same folder (type <SetupInline>claude</SetupInline>).
+        Then type <SetupInline>/mcp</SetupInline> — <SetupInline>webflow-acme</SetupInline> should show up in the list.
       </>
     ),
-    "claude-desktop": (
+    "claude-desktop": t(
       <>
         Cierra Claude Desktop por completo (Cmd + Q) y vuelve a abrirlo. El conector <SetupInline>webflow-acme</SetupInline>{" "}
         aparece en la lista de herramientas del chat.
+      </>,
+      <>
+        Quit Claude Desktop completely (Cmd + Q) and open it again. The <SetupInline>webflow-acme</SetupInline> connector{" "}
+        shows up in the chat&apos;s tools list.
       </>
     ),
-    cursor: (
+    cursor: t(
       <>
         Reinicia Cursor y abre la carpeta del proyecto. En Settings → MCP debe aparecer{" "}
         <SetupInline>webflow-acme</SetupInline> encendido.
+      </>,
+      <>
+        Restart Cursor and open the project folder. In Settings → MCP, <SetupInline>webflow-acme</SetupInline> should appear
+        switched on.
       </>
     ),
-    chatgpt: (
+    chatgpt: t(
       <>
         Guarda los cambios en la app. El conector <SetupInline>webflow-acme</SetupInline> debe aparecer disponible en tus chats.
+      </>,
+      <>
+        Save the changes in the app. The <SetupInline>webflow-acme</SetupInline> connector should be available in your chats.
       </>
     ),
-    codex: (
+    codex: t(
       <>
         Reinicia Codex. El conector <SetupInline>webflow-acme</SetupInline> debe aparecer disponible en tu sesión.
+      </>,
+      <>
+        Restart Codex. The <SetupInline>webflow-acme</SetupInline> connector should be available in your session.
       </>
     ),
   };
 
   return [
     {
-      title: "Instala flowmcp.",
-      body: (
+      title: t("Instala flowmcp.", "Install flowmcp."),
+      body: t(
         <>
           Abre la Terminal (Cmd + Espacio, escribe “Terminal”; en Windows, PowerShell). Pega esto y presiona Enter. Necesitas
           tener Node.js instalado — si no lo tienes, descárgalo en nodejs.org. Esto se hace una sola vez en tu computadora.
+        </>,
+        <>
+          Open the Terminal (Cmd + Space, type “Terminal”; on Windows, PowerShell). Paste this and press Enter. You need
+          Node.js installed — if you don&apos;t have it, download it at nodejs.org. You only do this once per computer.
         </>
       ),
       command: "npm install -g @forhuman/flowmcp",
     },
     {
-      title: "Conecta tu proyecto de Webflow.",
-      body: (
+      title: t("Conecta tu proyecto de Webflow.", "Connect your Webflow project."),
+      body: t(
         <>
           Cambia <SetupInline>acme</SetupInline> por el nombre de tu proyecto: minúsculas, sin espacios (puedes usar - o _).
           Se abre tu navegador: inicia sesión en Webflow y presiona Allow. flowmcp guarda la sesión por ti — nunca copias
           ni pegas un token.
+        </>,
+        <>
+          Replace <SetupInline>acme</SetupInline> with your project&apos;s name: lowercase, no spaces (you can use - or _).
+          Your browser opens: log in to Webflow and press Allow. flowmcp saves the session for you — you never copy or
+          paste a token.
         </>
       ),
       command: "flowmcp connect acme",
     },
     installStep,
     {
-      title: `Abre ${label} y revisa que lo vea.`,
+      title: t(`Abre ${label} y revisa que lo vea.`, `Open ${label} and check it can see it.`),
       body: reopen[agent],
       command: "flowmcp list",
-      note: <>Si no ves tu proyecto, el comando de arriba te muestra qué proyectos tienes conectados y dónde están instalados.</>,
+      note: t(
+        <>Si no ves tu proyecto, el comando de arriba te muestra qué proyectos tienes conectados y dónde están instalados.</>,
+        <>If you don&apos;t see your project, the command above shows which projects you have connected and where they&apos;re installed.</>
+      ),
     },
     {
-      title: "Verifica y pídele algo.",
-      body: (
+      title: t("Verifica y pídele algo.", "Verify and ask for something."),
+      body: t(
         <>
           Corre <SetupInline>flowmcp debug acme</SetupInline> en la Terminal: si algo falló al conectar, te dice qué. Si todo
           está bien, escríbele a tu agente con el nombre del conector — así nunca se confunde de sitio:
+        </>,
+        <>
+          Run <SetupInline>flowmcp debug acme</SetupInline> in the Terminal: if something failed while connecting, it tells you
+          what. If all is well, write to your agent using the connector&apos;s name — that way it never mixes up sites:
         </>
       ),
-      command: "Usa el conector webflow-acme y dame la lista de páginas.",
+      command: COPY.connectors[lang].prompt,
     },
   ];
 }
 
 function SetupCodeBlock({ command }: { command: string }) {
+  const { lang } = useFlowmcpLang();
+  const st = COPY.setup[lang];
   const [copied, setCopied] = useState(false);
   const copy = () => {
     navigator.clipboard?.writeText(command).then(() => {
@@ -2321,7 +2602,7 @@ function SetupCodeBlock({ command }: { command: string }) {
       <button
         type="button"
         onClick={copy}
-        aria-label="Copiar comando"
+        aria-label={st.copyAria}
         style={{
           flexShrink: 0,
           background: copied ? "var(--yellow)" : "var(--black)",
@@ -2334,20 +2615,22 @@ function SetupCodeBlock({ command }: { command: string }) {
           transition: "background 0.2s, color 0.2s",
         }}
       >
-        {copied ? "Copiado ✓" : "Copiar"}
+        {copied ? st.copied : st.copy}
       </button>
     </div>
   );
 }
 
 function FlowmcpSetup() {
+  const { lang } = useFlowmcpLang();
+  const st = COPY.setup[lang];
   const [agent, setAgent] = useState<SetupAgentId>("claude-code");
-  const steps = setupStepsFor(agent);
+  const steps = setupStepsFor(agent, lang);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 28, maxWidth: 760, width: "100%", margin: "0 auto" }}>
       <div
         role="tablist"
-        aria-label="Elige tu app de IA"
+        aria-label={st.tabs}
         style={{
           display: "flex",
           flexWrap: "wrap",
@@ -2448,14 +2731,21 @@ function FlowmcpSetup() {
         ))}
       </ol>
       <div style={{ borderTop: "1px solid rgba(0,0,0,0.1)", paddingTop: 20, font: "400 14px/1.6 'Work Sans',sans-serif", color: "var(--gray-600)" }}>
-        <strong style={{ color: "var(--black)", fontWeight: 600 }}>¿Qué es un MCP?</strong> Es un complemento para apps de IA. Una vez
-        conectado flowmcp, tu agente puede leer y editar tu sitio de Webflow — sin que tu token pase por el chat.
+        <strong style={{ color: "var(--black)", fontWeight: 600 }}>{st.mcpLabel}</strong> {st.mcp}
       </div>
     </div>
   );
 }
 
 function FlowmcpBody() {
+  const { lang } = useFlowmcpLang();
+  const hero = COPY.hero[lang];
+  const problem = COPY.problem[lang];
+  const setup = COPY.setup[lang];
+  const connectors = COPY.connectors[lang];
+  const security = COPY.security[lang];
+  const agencies = COPY.agencies[lang];
+  const es = lang === "es";
   return (
     <>
       <section
@@ -2482,7 +2772,7 @@ function FlowmcpBody() {
             }}
           >
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#35C759", animation: "shs-pulse-dot 2s ease-in-out infinite" }} />
-            <span style={{ font: "600 12px/1 'Work Sans',sans-serif", color: "var(--gray-600)" }}>CLI de código abierto · MIT</span>
+            <span style={{ font: "600 12px/1 'Work Sans',sans-serif", color: "var(--gray-600)" }}>{hero.badge}</span>
           </span>
         </Reveal>
         <Reveal delay={0.06}>
@@ -2495,16 +2785,16 @@ function FlowmcpBody() {
               maxWidth: 760,
             }}
           >
-            Un agente de IA.{" "}
+            {es ? "Un agente de IA." : "One AI agent."}{" "}
             <HeroHighlight>
-              <span style={{ fontStyle: "italic", fontWeight: 500, color: "var(--blue)", marginRight: "0.3em", letterSpacing: 0 }}>Todos</span>
-              tus proyectos de Webflow.
+              <span style={{ fontStyle: "italic", fontWeight: 500, color: "var(--blue)", marginRight: "0.3em", letterSpacing: 0 }}>{es ? "Todos" : "All"}</span>
+              {es ? "tus proyectos de Webflow." : "your Webflow projects."}
             </HeroHighlight>
           </h1>
         </Reveal>
         <Reveal delay={0.12}>
           <p style={{ font: "300 clamp(16px, 4vw, 19px)/1.5 'Work Sans',sans-serif", color: "var(--gray-600)", maxWidth: 560, margin: 0 }}>
-            flowmcp gestiona cada conexión por separado: agrega tantos clientes como necesites, sin mezclar tokens entre ellos.
+            {hero.subtitle}
           </p>
         </Reveal>
         <Reveal delay={0.18}>
@@ -2513,10 +2803,10 @@ function FlowmcpBody() {
               variant="dark"
               onClick={() => window.open("https://github.com/fiorellacisneros/flowmcp", "_blank", "noopener,noreferrer")}
             >
-              Ver en GitHub
+              {hero.github}
             </PrincipalButton>
             <TextButton href="https://www.npmjs.com/package/@forhuman/flowmcp" target="_blank" rel="noopener noreferrer">
-              Ver en npm
+              {hero.npm}
             </TextButton>
           </div>
         </Reveal>
@@ -2529,13 +2819,22 @@ function FlowmcpBody() {
       <section id="flowmcp-problema" style={{ background: "var(--gray-100)", padding: "clamp(32px, 8vw, 64px) clamp(20px, 6vw, 64px)", display: "flex", flexDirection: "column", gap: 40 }}>
         <Reveal>
           <Header
-            kicker="El problema"
-            title="Webflow solo te deja tener un cliente conectado a la vez"
+            kicker={problem.kicker}
+            title={problem.title}
             titleStyle={{ maxWidth: "90%" }}
             subtitle={
               <>
-                Cada vez que autorizas el conector oficial de Webflow, le das acceso a <HeroHighlight>un solo workspace</HeroHighlight>. Si trabajas con varios clientes,
-                cambiar de uno a otro significa cerrar sesión y volver a entrar con la cuenta del siguiente.
+                {es ? (
+                  <>
+                    Cada vez que autorizas el conector oficial de Webflow, le das acceso a <HeroHighlight>un solo workspace</HeroHighlight>. Si trabajas con varios clientes,
+                    cambiar de uno a otro significa cerrar sesión y volver a entrar con la cuenta del siguiente.
+                  </>
+                ) : (
+                  <>
+                    Every time you authorize Webflow&apos;s official connector, you give it access to <HeroHighlight>a single workspace</HeroHighlight>. If you work with several clients,
+                    switching from one to another means logging out and logging back in with the next one&apos;s account.
+                  </>
+                )}
               </>
             }
             subtitleStyle={{ maxWidth: 760 }}
@@ -2546,16 +2845,16 @@ function FlowmcpBody() {
           <div style={{ background: "var(--pure-white)", borderRadius: "var(--radius-md)", border: "1px solid rgba(0,0,0,0.08)", overflow: "hidden" }}>
             <div style={{ display: "flex", flexWrap: "wrap", padding: "14px 28px", gap: 16, background: "var(--gray-100)", borderBottom: "1px solid rgba(0,0,0,0.08)" }}>
               <span style={{ flex: "1 1 200px", font: "600 12px/1 'Inconsolata',monospace", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--gray-500)" }}>
-                Un día con 2 clientes
+                {problem.colDay}
               </span>
               <span style={{ flex: "1 1 240px", font: "600 12px/1 'Inconsolata',monospace", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--gray-500)" }}>
-                Sin flowmcp
+                {problem.colWithout}
               </span>
               <span style={{ flex: "1 1 240px", font: "600 12px/1 'Inconsolata',monospace", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--blue)" }}>
-                Con flowmcp
+                {problem.colWith}
               </span>
             </div>
-            {PROBLEM_STORY.map((row, i) => (
+            {problem.story.map((row, i) => (
               <div
                 key={row.time}
                 style={{
@@ -2578,22 +2877,20 @@ function FlowmcpBody() {
         </Reveal>
         <Reveal delay={0.12}>
           <p style={{ margin: 0, paddingTop: 20, borderTop: "1px solid rgba(0,0,0,0.1)", font: "400 14px/1.6 'Work Sans',sans-serif", color: "var(--gray-600)", maxWidth: 760 }}>
-            <strong style={{ color: "var(--black)", fontWeight: 600 }}>¿Por qué pasa?</strong> Es una limitación del conector oficial: la
-            documentación de Webflow indica que cada autorización da acceso a un solo workspace y que, para usar otro, hay que volver a autenticarse.
-            flowmcp guarda una sesión por cliente para que no tengas que repetirlo.
+            <strong style={{ color: "var(--black)", fontWeight: 600 }}>{problem.whyLabel}</strong> {problem.why}
           </p>
         </Reveal>
       </section>
       <section id="flowmcp-como-funciona" style={{ margin: "0 clamp(20px, 6vw, 64px)", padding: "clamp(32px, 8vw, 64px) 0", borderTop: "1px solid rgba(0,0,0,0.1)", display: "flex", flexDirection: "column", gap: 40 }}>
         <Reveal>
-          <Header kicker="Setup · 5 pasos" title="Elige tu app de IA" subtitle="Todas siguen los mismos cinco pasos: instalar, conectar tu proyecto, instalarlo en tu agente, revisar y probar. Elige la tuya y copia cada comando en orden." align="center" subtitleStyle={{ maxWidth: 560, fontSize: 18 }} />
+          <Header kicker={setup.kicker} title={setup.title} subtitle={setup.subtitle} align="center" subtitleStyle={{ maxWidth: 560, fontSize: 18 }} />
         </Reveal>
         <Reveal delay={0.08}>
           <FlowmcpSetup />
         </Reveal>
         <Reveal delay={0.1} style={{ display: "flex", justifyContent: "center" }}>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
-            {FLOWMCP_MICRO_FEATURES.map((f) => (
+            {COPY.microFeatures[lang].map((f) => (
               <Tag key={f}>{f}</Tag>
             ))}
           </div>
@@ -2602,14 +2899,20 @@ function FlowmcpBody() {
       <section id="flowmcp-hablar-agente" style={{ background: "var(--gray-100)", padding: "clamp(32px, 8vw, 64px) 64px", display: "flex", flexDirection: "column", gap: 32 }}>
         <Reveal>
           <Header
-            kicker="Cómo hablarle a tu agente"
+            kicker={connectors.kicker}
             title={
-              <>
-                Cada sitio queda con su propio<HeroHighlight>nombre de conector</HeroHighlight>
-              </>
+              es ? (
+                <>
+                  Cada sitio queda con su propio<HeroHighlight>nombre de conector</HeroHighlight>
+                </>
+              ) : (
+                <>
+                  Every site gets its own<HeroHighlight>connector name</HeroHighlight>
+                </>
+              )
             }
             titleStyle={{ maxWidth: "90%" }}
-            subtitle="Al conectar un proyecto, flowmcp lo registra como webflow-<proyecto>. Si tienes varios sitios conectados, díselo a tu agente explícitamente para que no haya ambigüedad sobre a cuál se está conectando."
+            subtitle={connectors.subtitle}
             subtitleStyle={{ maxWidth: 760 }}
             align="left"
           />
@@ -2628,7 +2931,7 @@ function FlowmcpBody() {
             }}
           >
             <p style={{ font: "300 18px/1.5 'Work Sans',sans-serif", color: "var(--white)", margin: 0 }}>
-              Usa el conector webflow-acme y dame la lista de páginas.
+              {connectors.prompt}
             </p>
             <div style={{ height: 40 }} />
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -2668,22 +2971,29 @@ function FlowmcpBody() {
         </Reveal>
         <Reveal delay={0.16}>
           <p style={{ font: "300 15px/1.6 'Work Sans',sans-serif", color: "var(--gray-500)", maxWidth: 560, margin: 0 }}>
-            Así nunca hay riesgo de mezclar clientes, aunque tengas varios sitios de Webflow conectados al mismo agente.
+            {connectors.note}
           </p>
         </Reveal>
       </section>
       <section id="flowmcp-seguridad" style={{ background: "var(--black)", padding: "clamp(32px, 8vw, 64px) 64px", display: "flex", flexDirection: "column", gap: 20 }}>
         <Reveal>
           <Header
-            kicker="Seguridad"
+            kicker={security.kicker}
             kickerColor="var(--yellow)"
-            title="El token nunca pasa por el agente"
+            title={security.title}
             titleStyle={{ maxWidth: "90%" }}
             subtitle={
-              <>
-                Ningún comando de flowmcp acepta o imprime un token de API. Se guarda cifrado en Keychain de macOS, o vive en una sesión OAuth
-                aislada — tu agente de IA solo ve el resultado de cada comando,<ManifiestoHighlight>nunca la credencial</ManifiestoHighlight>.
-              </>
+              es ? (
+                <>
+                  Ningún comando de flowmcp acepta o imprime un token de API. Se guarda cifrado en Keychain de macOS, o vive en una sesión OAuth
+                  aislada — tu agente de IA solo ve el resultado de cada comando,<ManifiestoHighlight>nunca la credencial</ManifiestoHighlight>.
+                </>
+              ) : (
+                <>
+                  No flowmcp command accepts or prints an API token. It&apos;s stored encrypted in the macOS Keychain, or lives in an isolated
+                  OAuth session — your AI agent only sees each command&apos;s output,<ManifiestoHighlight>never the credential</ManifiestoHighlight>.
+                </>
+              )
             }
             subtitleStyle={{ maxWidth: 760 }}
             align="left"
@@ -2694,14 +3004,20 @@ function FlowmcpBody() {
       <section id="flowmcp-agencias" style={{ padding: "clamp(32px, 8vw, 64px) 64px", display: "flex", flexDirection: "column", gap: 20 }}>
         <Reveal>
           <Header
-            kicker="Para agencias y freelancers"
+            kicker={agencies.kicker}
             title={
-              <>
-                Un cliente,<HeroHighlight>una conexión aislada</HeroHighlight>
-              </>
+              es ? (
+                <>
+                  Un cliente,<HeroHighlight>una conexión aislada</HeroHighlight>
+                </>
+              ) : (
+                <>
+                  One client,<HeroHighlight>one isolated connection</HeroHighlight>
+                </>
+              )
             }
             titleStyle={{ maxWidth: "90%" }}
-            subtitle="Maneja tantos sitios de Webflow como necesites, de distintos clientes, sin mezclar credenciales entre ellos. flowmcp connect <proyecto> por cada cliente — sin límite de cuántos manejas."
+            subtitle={agencies.subtitle}
             subtitleStyle={{ maxWidth: 760 }}
             align="left"
           />
@@ -2712,7 +3028,7 @@ function FlowmcpBody() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/forhuman-lab/flowmcp-shipstudio-prompt.png"
-            alt="Un agente de IA construyendo un componente de pricing en Ship Studio"
+            alt={COPY.promptImageAlt[lang]}
             loading="lazy"
             style={{
               width: "100%",
@@ -2740,7 +3056,7 @@ function FlowmcpBody() {
       >
         <Reveal style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center" }}>
           <h2 style={{ font: "400 clamp(26px, 6.5vw, 40px)/1.15 'Manrope',sans-serif", letterSpacing: "-0.03em", color: "var(--white)", margin: 0 }}>
-            Instala flowmcp
+            {COPY.cta[lang].title}
           </h2>
           <p style={{ font: "300 16px/1.4 'Work Sans',sans-serif", color: "rgba(255,255,255,0.75)", margin: 0, maxWidth: 480 }}>
             npm install -g @forhuman/flowmcp
@@ -2765,7 +3081,7 @@ function FlowmcpBody() {
               variant="primary"
               onClick={() => window.open("https://github.com/fiorellacisneros/flowmcp", "_blank", "noopener,noreferrer")}
             >
-              Ver en GitHub
+              {COPY.cta[lang].github}
             </PrincipalButton>
             <TextButton
               href="https://buymeacoffee.com/fiocisneros"
@@ -2781,7 +3097,7 @@ function FlowmcpBody() {
           </div>
         </Reveal>
       </section>
-      <SiteFooter />
+      <SiteFooter lang={lang} />
     </>
   );
 }
@@ -3410,7 +3726,8 @@ function formatMenuBarDateTime(date: Date) {
   return `${day} ${date.getDate()} ${month}  ${hours}:${minutes}`;
 }
 
-export function MacDesktopExperience() {
+function MacDesktopExperienceInner() {
+  const { lang } = useFlowmcpLang();
   const [isMobile, setIsMobile] = useState(false);
   const [openApp, setOpenApp] = useState<AppId>("flowmcp");
   const [loadingApp, setLoadingApp] = useState<AppId>(null);
@@ -3430,6 +3747,7 @@ export function MacDesktopExperience() {
   const [webflowSidebarOpen, setWebflowSidebarOpen] = useState(false);
   const [webflowSection, setWebflowSection] = useState("webflow-inicio");
   const [flowmcpSidebarOpen, setFlowmcpSidebarOpen] = useState(false);
+  const [flowmcpFullscreen, setFlowmcpFullscreen] = useState(false);
   const [flowmcpSection, setFlowmcpSection] = useState("flowmcp-inicio");
   const [fotosSidebarOpen, setFotosSidebarOpen] = useState(false);
   const [fotosSection, setFotosSection] = useState("favoritos");
@@ -3512,6 +3830,7 @@ export function MacDesktopExperience() {
     if (!openApp) return;
     setClosingApp(openApp);
     setOpenApp(null);
+    setFlowmcpFullscreen(false);
     window.setTimeout(() => setClosingApp(null), 220);
   };
 
@@ -3538,6 +3857,93 @@ export function MacDesktopExperience() {
     spotify: "Spotify — Playlist",
   };
 
+  // ---- Menu bar: shows the active app's name and working menus ----
+  const { setLang } = useFlowmcpLang();
+  const es = lang === "es";
+  const L = (esText: string, enText: string) => (es ? esText : enText);
+  const APP_NAMES: Record<Exclude<AppId, null>, string> = {
+    figma: "Figma Camp",
+    webflow: "Webflow Camp",
+    flowmcp: "flowmcp",
+    finder: "Finder",
+    photos: L("Fotos", "Photos"),
+    notas: L("Notas", "Notes"),
+    spotify: "Spotify",
+  };
+  const menuAppName = openApp ? APP_NAMES[openApp] : "forHuman Lab";
+  const openLink = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
+  const sep: MenuEntry = { kind: "separator" };
+  const closeEntry: MenuEntry = { kind: "item", label: L("Cerrar ventana", "Close window"), shortcut: "⌘W", onSelect: closeApp };
+  const menuBarMenus: MenuDef[] = [
+    {
+      label: L("Archivo", "File"),
+      entries:
+        openApp === "flowmcp"
+          ? [
+              { kind: "item", label: L("Ver en GitHub", "View on GitHub"), onSelect: () => openLink("https://github.com/fiorellacisneros/flowmcp") },
+              { kind: "item", label: L("Ver en npm", "View on npm"), onSelect: () => openLink("https://www.npmjs.com/package/@forhuman/flowmcp") },
+              sep,
+              closeEntry,
+            ]
+          : openApp
+            ? [closeEntry]
+            : [{ kind: "item", label: L("Abrir flowmcp", "Open flowmcp"), onSelect: () => openWindow("flowmcp") }],
+    },
+    {
+      label: L("Edición", "Edit"),
+      entries:
+        openApp === "flowmcp"
+          ? [
+              {
+                kind: "item",
+                label: L("Copiar comando de instalación", "Copy install command"),
+                onSelect: () => void navigator.clipboard?.writeText("npm install -g @forhuman/flowmcp"),
+              },
+            ]
+          : [{ kind: "item", label: L("Nada que editar", "Nothing to edit"), disabled: true, onSelect: () => {} }],
+    },
+    {
+      label: L("Ver", "View"),
+      entries: [
+        ...(openApp === "flowmcp"
+          ? ([
+              {
+                kind: "item",
+                label: flowmcpFullscreen ? L("Salir de pantalla completa", "Exit full screen") : L("Pantalla completa", "Enter full screen"),
+                shortcut: "⌃⌘F",
+                onSelect: () => setFlowmcpFullscreen((v) => !v),
+              },
+              {
+                kind: "item",
+                label: flowmcpSidebarOpen ? L("Ocultar barra lateral", "Hide sidebar") : L("Mostrar barra lateral", "Show sidebar"),
+                onSelect: () => setFlowmcpSidebarOpen((v) => !v),
+              },
+              sep,
+            ] as MenuEntry[])
+          : []),
+        { kind: "heading", label: L("Idioma", "Language") },
+        { kind: "item", label: "Español", checked: es, onSelect: () => setLang("es") },
+        { kind: "item", label: "English", checked: !es, onSelect: () => setLang("en") },
+      ],
+    },
+    {
+      label: L("Ventana", "Window"),
+      entries: [
+        ...(["finder", "flowmcp", "photos", "notas"] as const).map(
+          (id): MenuEntry => ({ kind: "item", label: APP_NAMES[id], checked: openApp === id, onSelect: () => openWindow(id) })
+        ),
+        ...(openApp ? [sep, closeEntry] : []),
+      ],
+    },
+    {
+      label: L("Ayuda", "Help"),
+      entries: [
+        { kind: "item", label: L("flowmcp en GitHub", "flowmcp on GitHub"), onSelect: () => openLink("https://github.com/fiorellacisneros/flowmcp") },
+        { kind: "item", label: L("Invítanos un café", "Buy us a coffee"), onSelect: () => openLink("https://buymeacoffee.com/fiocisneros") },
+      ],
+    },
+  ];
+
   return (
     <div style={{ position: "relative", width: "100vw", height: "100vh", overflow: "hidden", fontFamily: "'Work Sans',sans-serif", background: "#000" }}>
       {!isMobile && (
@@ -3561,22 +3967,19 @@ export function MacDesktopExperience() {
               alignItems: "center",
               justifyContent: "space-between",
               padding: "0 16px",
-              zIndex: 50,
+              zIndex: 150,
               font: "400 13px/1 'Work Sans',sans-serif",
               color: "#F7F7F7",
               textShadow: "0 1px 3px rgba(0,0,0,0.35)",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
               <div style={{ width: 14, height: 14, background: "url(/forhuman-lab/logo-forhuman-mark.svg) center / contain no-repeat" }} />
-              <span style={{ fontWeight: 700 }}>forHuman Lab</span>
-              <span>Archivo</span>
-              <span>Edición</span>
-              <span>Ver</span>
-              <span>Ventana</span>
-              <span>Ayuda</span>
+              <span style={{ fontWeight: 700 }}>{menuAppName}</span>
+              <MenuBarMenus menus={menuBarMenus} />
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <LangMenu />
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <circle cx="10" cy="10" r="7" stroke="#F7F7F7" strokeWidth="2" />
                 <line x1="15.5" y1="15.5" x2="21" y2="21" stroke="#F7F7F7" strokeWidth="2" strokeLinecap="round" />
@@ -3787,9 +4190,11 @@ export function MacDesktopExperience() {
               title={windowTitles.flowmcp}
               onClose={closeApp}
               closing={closingApp === "flowmcp"}
+              fullscreen={flowmcpFullscreen}
+              titleBarAction={<LangToggle />}
               sidebarOpen={flowmcpSidebarOpen}
               onToggleSidebar={() => setFlowmcpSidebarOpen((v) => !v)}
-              sidebar={<AppSidebar sections={FLOWMCP_SECTIONS} active={flowmcpSection} onSelect={(id) => goToSection(setFlowmcpSection, id)} open={flowmcpSidebarOpen} />}
+              sidebar={<AppSidebar sections={flowmcpSections(lang)} active={flowmcpSection} onSelect={(id) => goToSection(setFlowmcpSection, id)} open={flowmcpSidebarOpen} />}
               floatingAction={<WhatsNewButton />}
             >
               <FlowmcpBody />
@@ -4020,7 +4425,7 @@ export function MacDesktopExperience() {
           )}
 
           {(openApp === "flowmcp" || closingApp === "flowmcp") && (
-            <MobileScreen title={windowTitles.flowmcp} bg="var(--white)" onClose={closeApp} closing={closingApp === "flowmcp"} floatingAction={<WhatsNewButton />}>
+            <MobileScreen title={windowTitles.flowmcp} bg="var(--white)" onClose={closeApp} closing={closingApp === "flowmcp"} titleBarAction={<LangMenu size={14} />} floatingAction={<WhatsNewButton />}>
               <FlowmcpBody />
             </MobileScreen>
           )}
@@ -4051,5 +4456,13 @@ export function MacDesktopExperience() {
         </div>
       )}
     </div>
+  );
+}
+
+export function MacDesktopExperience() {
+  return (
+    <FlowmcpLangProvider>
+      <MacDesktopExperienceInner />
+    </FlowmcpLangProvider>
   );
 }
